@@ -4,7 +4,7 @@
 
 ## 0.4.2 (2026-12-06)
 
-- **Instant and same-day couriers with Commerce's map pins.** The customer's pin (Commerce ≥ 0.6.68, Use my
+- **Instant and same-day couriers with Commerce's map pins.** The customer's pin (Commerce ≥ 0.6.69, Use my
   location or Set pin on map) and the store's (Settings → General → Map pin, or `BITESHIP_ORIGIN_LATITUDE`/
   `LONGITUDE`) are sent with the rate request; instant couriers and regular couriers' same-day services
   (`service_type` `instant`/`same_day`) are offered only when both exist, otherwise checkout silently lists the

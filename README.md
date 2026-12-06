@@ -259,7 +259,7 @@ services (`service_type` `same_day`/`instant`) need the same, so Biteship needs 
 
 - **the store's:** Settings → Store → General → **Map pin** (picked on a map), or
   `BITESHIP_ORIGIN_LATITUDE` and `BITESHIP_ORIGIN_LONGITUDE`, which win when both are set;
-- **the customer's:** Commerce ≥ 0.6.68 keeps a pin on delivery addresses (Use my location, or Set pin on
+- **the customer's:** Commerce ≥ 0.6.69 keeps a pin on delivery addresses (Use my location, or Set pin on
   map at checkout and in My Account), carried into the order's shipping address.
 
 With both pins, checkout lists the chosen instant couriers and same-day services and the booking sends
