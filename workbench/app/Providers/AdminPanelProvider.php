@@ -10,13 +10,12 @@ use Sunrice\Admin\Panel;
 use Sunrice\Admin\PanelProvider;
 use Sunrice\Cms\CmsPlugin;
 use Sunrice\Commerce\CommercePlugin;
-use Sunrice\CommerceBiteship\BiteshipPlugin;
 
 /** The panel of the tests and of the workbench store: the CMS, and the store after it. */
 final class AdminPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
-        return $panel->path('admin')->userResource(AccountUserResource::class)->plugin(CmsPlugin::make())->plugin(AccountPlugin::make())->plugin(CommercePlugin::make())->plugin(BiteshipPlugin::make());
+        return $panel->path('admin')->userResource(AccountUserResource::class)->plugin(CmsPlugin::make())->plugin(AccountPlugin::make())->plugin(CommercePlugin::make());
     }
 }

@@ -6,6 +6,7 @@ namespace Sunrice\CommerceBiteship;
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 
 /** Biteship's REST API (https://biteship.com/en/docs): JSON in and out, the API key as the authorization header. */
@@ -95,7 +96,7 @@ class Client
         try {
             $response = $this->http()->{$method}($path, $data);
         } catch (ConnectionException $e) {
-            throw new BiteshipException('Biteship could not be reached: '.$e->getMessage());
+            throw new BiteshipException('Biteship could not be reached ('.class_basename($e).').');
         }
         $json = (array) $response->json();
         if ($response->failed() || ($json['success'] ?? true) === false) {
@@ -105,11 +106,25 @@ class Client
         return $json;
     }
 
+    /**
+     * Connect and total timeouts, and quick retries when Biteship doesn't
+     * answer or fails (5xx). Booking again is safe: the order number is the
+     * reference, and Biteship refuses a reference twice (BiteshipShipping::book()
+     * then takes that booking over).
+     */
     protected function http(): PendingRequest
     {
-        return Http::baseUrl(rtrim((string) config('commerce-biteship.base_url'), '/'))
+        $request = Http::baseUrl(rtrim((string) config('commerce-biteship.base_url'), '/'))
             ->withHeaders(['authorization' => (string) config('commerce-biteship.api_key')])
             ->acceptJson()->asJson()
+            ->connectTimeout((int) config('commerce-biteship.connect_timeout', 5))
             ->timeout((int) config('commerce-biteship.timeout', 15));
+        if (($tries = (int) config('commerce-biteship.retries', 2)) > 0) {
+            $request = $request->retry($tries + 1, 300,
+                fn (\Throwable $e) => $e instanceof ConnectionException || ($e instanceof RequestException && $e->response->serverError()),
+                throw: false);
+        }
+
+        return $request;
     }
 }

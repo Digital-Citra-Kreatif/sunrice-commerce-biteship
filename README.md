@@ -34,9 +34,9 @@ dashboard. In order:
 
 **In the store**
 
-1. `composer require sunrice/commerce-biteship`, add `BiteshipPlugin::make()` after commerce in
-   your panel provider and publish the panel's script (`php artisan sunrice:assets`, also on
-   every deploy).
+1. `composer require sunrice/commerce-biteship` and publish the panel's script
+   (`php artisan sunrice:assets`, also on every deploy). The admin panel gets the Biteship order
+   panel by itself.
 2. Set the store address with its postal code and the store phone (Settings → Store → General).
    Biteship needs a phone number for the courier at pickup.
 3. Add a Biteship method to a shipping zone and choose the couriers, the booking moment, the
@@ -77,14 +77,14 @@ rates, areas and tracking are real data that Biteship counts as paid usage.
 composer require sunrice/commerce-biteship
 ```
 
-Add its plugin after commerce's in your panel provider: it adds the order page's booking routes
-and its Biteship panel.
+Requirements: PHP 8.4+, Laravel 13, Sunrice 0.8 and Sunrice Commerce 0.6 (`sunrice/admin` `^0.8`,
+`sunrice/commerce` `^0.6`).
 
-```php
-use Sunrice\CommerceBiteship\BiteshipPlugin;
+The package adds its admin plugin (`BiteshipPlugin`: the order page's booking routes and Biteship
+panel) to the panel by itself, after commerce's. A panel provider that adds it itself keeps working;
+set `BITESHIP_REGISTER_PLUGIN=false` to leave it out.
 
-return $panel->plugin(CmsPlugin::make())->plugin(CommercePlugin::make())->plugin(BiteshipPlugin::make());
-```
+**The short owner's checklist (keys, webhook URL, go-live): [docs/setup.md](docs/setup.md).**
 
 `php artisan sunrice:assets` publishes the panel's script with the other plugins' (so does
 `composer update`, through the `laravel-assets` tag). The shipping method, rates, webhooks and

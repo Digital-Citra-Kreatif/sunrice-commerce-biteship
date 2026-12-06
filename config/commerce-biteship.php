@@ -14,6 +14,17 @@ return [
 
     'timeout' => (int) env('BITESHIP_TIMEOUT', 15),
 
+    // Seconds to connect, and quick retries when Biteship doesn't answer or fails (5xx).
+    'connect_timeout' => (int) env('BITESHIP_CONNECT_TIMEOUT', 5),
+    'retries' => (int) env('BITESHIP_RETRIES', 2),
+
+    /*
+    | Add BiteshipPlugin (the order page's booking panel and routes) to the
+    | admin panel by itself, after commerce's. Turn off when the app's panel
+    | provider adds it.
+    */
+    'register_plugin' => (bool) env('BITESHIP_REGISTER_PLUGIN', true),
+
     /*
     | Where the courier picks parcels up. Empty values use the store address
     | (Settings → Store → General). Instant couriers (GoSend, GrabExpress,

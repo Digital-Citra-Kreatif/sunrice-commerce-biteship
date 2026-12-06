@@ -25,12 +25,15 @@ class BiteshipHealthCheck implements HealthCheck
 
     public function run(): HealthResult
     {
-        if (! commerce_feature('biteship') || ! ShippingMethod::query()->where('type', BiteshipShipping::key())->where('active', true)->exists()) {
-            return HealthResult::ok('No active Biteship shipping method.');
-        }
         $client = app(Client::class);
+        $active = commerce_feature('biteship') && ShippingMethod::query()->where('type', BiteshipShipping::key())->where('active', true)->exists();
         if (! $client->configured()) {
-            return HealthResult::error('The Biteship API key is not set: checkout shows no Biteship rates.', 'Set BITESHIP_API_KEY in .env (Biteship dashboard → Integrations → API).');
+            return $active
+                ? HealthResult::error('Not configured: the Biteship API key is not set, so checkout shows no Biteship rates.', 'Set BITESHIP_API_KEY in .env (Biteship dashboard → Integrations → API Keys), then run php artisan config:cache.')
+                : HealthResult::ok('Not configured.');
+        }
+        if (! $active) {
+            return HealthResult::ok('Configured, no active Biteship shipping method.');
         }
         $origin = app(Locations::class)->origin(Address::fromArray((array) app(StoreSettings::class)->get('general.address', [])));
         if ($origin['postal_code'] === null && $origin['area_id'] === null && ! Locations::hasCoordinates($origin)) {
