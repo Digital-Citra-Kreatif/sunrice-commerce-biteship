@@ -254,11 +254,17 @@ Rates and tracking work with a live key before activation; only bookings wait fo
 
 ## Instant couriers (GoSend, GrabExpress)
 
-GoSend, GrabExpress, Lalamove, Borzo and Paxel price by distance, so Biteship needs the
-coordinates of both ends. Set the store's in `BITESHIP_ORIGIN_LATITUDE` and
-`BITESHIP_ORIGIN_LONGITUDE`. Commerce's checkout doesn't ask customers for a map pin yet, so these
-couriers aren't quoted at checkout for now, even when chosen on the method. The package uses an
-address's `latitude` and `longitude` as soon as commerce stores them.
+GoSend, GrabExpress, Lalamove, Borzo and Paxel price by distance, and regular couriers' same-day
+services (`service_type` `same_day`/`instant`) need the same, so Biteship needs the map pins of both ends:
+
+- **the store's:** Settings → Store → General → **Map pin** (picked on a map), or
+  `BITESHIP_ORIGIN_LATITUDE` and `BITESHIP_ORIGIN_LONGITUDE`, which win when both are set;
+- **the customer's:** Commerce ≥ 0.6.68 keeps a pin on delivery addresses (Use my location, or Set pin on
+  map at checkout and in My Account), carried into the order's shipping address.
+
+With both pins, checkout lists the chosen instant couriers and same-day services and the booking sends
+both points (`origin_coordinate`, `destination_coordinate`). With either missing, checkout silently lists
+only the regular couriers. Pins are only sent to Biteship, never logged.
 
 ## How it fits into commerce
 

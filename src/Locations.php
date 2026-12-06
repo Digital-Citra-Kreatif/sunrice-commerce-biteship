@@ -33,14 +33,14 @@ class Locations
             return $point;
         }
         $postal = config('commerce-biteship.origin.postal_code');
-        $lat = config('commerce-biteship.origin.latitude');
-        $lng = config('commerce-biteship.origin.longitude');
+        // The configured point wins as a pair; else the store address's pin (Settings → General → Map pin).
+        $configured = self::point(config('commerce-biteship.origin.latitude'), config('commerce-biteship.origin.longitude'));
 
         return [
             'postal_code' => is_numeric($postal) ? (int) $postal : $point['postal_code'],
             'area_id' => is_numeric($postal) ? null : $point['area_id'],
-            'latitude' => is_numeric($lat) ? (float) $lat : $point['latitude'],
-            'longitude' => is_numeric($lng) ? (float) $lng : $point['longitude'],
+            'latitude' => $configured[0] ?? $point['latitude'],
+            'longitude' => $configured[1] ?? $point['longitude'],
         ];
     }
 
@@ -49,7 +49,7 @@ class Locations
     {
         $lat = $address->get('latitude');
         $lng = $address->get('longitude');
-        $coordinates = is_numeric($lat) && is_numeric($lng) ? [(float) $lat, (float) $lng] : [null, null];
+        $coordinates = self::point($lat, $lng) ?? [null, null];
         $postal = $this->postalCode($address);
 
         return [
@@ -96,6 +96,18 @@ class Locations
     public static function street(Address $address, string $separator = ', '): string
     {
         return Address::fromArray([...$address->toArray(), 'name' => null, 'phone' => null])->format(null, $separator);
+    }
+
+    /** @return array{0: float, 1: float}|null a real place on the map (finite, in range, not 0,0), or null */
+    public static function point(#[\SensitiveParameter] mixed $lat, #[\SensitiveParameter] mixed $lng): ?array
+    {
+        if (! is_numeric($lat) || ! is_numeric($lng)) {
+            return null;
+        }
+        $lat = (float) $lat;
+        $lng = (float) $lng;
+
+        return is_finite($lat) && is_finite($lng) && abs($lat) <= 90 && abs($lng) <= 180 && ($lat != 0.0 || $lng != 0.0) ? [$lat, $lng] : null;
     }
 
     /** @param  array{postal_code: int|null, area_id: string|null, latitude: float|null, longitude: float|null}  $point */
