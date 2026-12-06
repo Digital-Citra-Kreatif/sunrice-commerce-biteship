@@ -68,7 +68,7 @@ class BiteshipShipping implements BooksShipments, ShippingMethodType, TracksShip
     public function settingsSchema(): array
     {
         return [
-            ['handle' => 'couriers', 'type' => 'select', 'label' => 'Couriers', 'instructions' => 'GoSend, GrabExpress, Lalamove, Borzo and Paxel need the coordinates of the store and the customer.',
+            ['handle' => 'couriers', 'type' => 'select', 'label' => 'Couriers', 'instructions' => $this->statusLine().' '.__('GoSend, GrabExpress, Lalamove, Borzo and Paxel need the coordinates of the store and the customer.'),
                 'config' => ['multiple' => true, 'options' => array_map(fn ($code, $name) => ['value' => $code, 'label' => $name], array_keys(self::COURIERS), self::COURIERS)]],
             ['handle' => 'booking', 'type' => 'select', 'label' => 'Book the pickup', 'config' => ['options' => [
                 ['value' => 'manual', 'label' => 'From the order page'],
@@ -88,6 +88,19 @@ class BiteshipShipping implements BooksShipments, ShippingMethodType, TracksShip
             ['handle' => 'category', 'type' => 'select', 'label' => 'What you ship', 'instructions' => 'Tells the courier how to handle parcels; food and drink gets instant couriers assigned faster.',
                 'config' => ['options' => array_map(fn ($value, $label) => ['value' => $value, 'label' => $label], array_keys(self::CATEGORIES), self::CATEGORIES)]],
         ];
+    }
+
+    /** Configured or not, which mode, and the webhook URL for Biteship's dashboard (the token named, never shown). */
+    public function statusLine(): string
+    {
+        $url = route('commerce-biteship.webhook').'?token=<BITESHIP_WEBHOOK_TOKEN>';
+        if (! $this->client->configured()) {
+            return __('Not configured: add BITESHIP_API_KEY to .env. Until then checkout shows no Biteship rates.').' '.__('Webhook URL for Biteship: :url', ['url' => $url]);
+        }
+
+        return __($this->client->testing() ? 'Configured (Testing Mode: bookings are simulated).' : 'Configured (live).').' '
+            .__('Webhook URL for Biteship: :url', ['url' => $url]).' '
+            .__(filled(config('commerce-biteship.webhook_token')) ? 'BITESHIP_WEBHOOK_TOKEN is set.' : 'BITESHIP_WEBHOOK_TOKEN is missing.');
     }
 
     public function settingsRules(): array

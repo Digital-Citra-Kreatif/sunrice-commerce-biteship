@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.4.1 (2026-12-06)
+
+- The Biteship method's form says whether Biteship is configured ("Not configured: add
+  BITESHIP_API_KEY to .env…", Testing Mode or live, whether `BITESHIP_WEBHOOK_TOKEN` is set) and
+  gives the webhook URL to paste in Biteship's dashboard (the token named, never shown).
+- The form's labels read in Indonesian for staff on the Indonesian panel (`resources/lang/id.json`).
+
 ## 0.4.0 (2026-12-06)
 
 Needs Sunrice Commerce 0.6 and Sunrice 0.8 (`sunrice/commerce` `^0.6`, `sunrice/admin` `^0.8`).

@@ -43,6 +43,8 @@ class BiteshipServiceProvider extends PackageServiceProvider
 
     public function packageBooted(): void
     {
+        // Admin labels and the status line in the panel's language (Indonesian ships).
+        $this->loadJsonTranslationsFrom(__DIR__.'/../resources/lang');
         Commerce::registerFeature(new Feature('biteship', 'shipping', 'Biteship', 'Live rates from Indonesian couriers, pickup booking, tracking and shipping labels.', ['shipping']));
         Commerce::registerShippingMethodType(BiteshipShipping::class);
         Commerce::registerHealthCheck(BiteshipHealthCheck::class);

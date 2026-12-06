@@ -17,6 +17,7 @@ use Sunrice\Commerce\Orders\Actions\MarkOrderPaid;
 use Sunrice\Commerce\Orders\Actor;
 use Sunrice\CommerceBiteship\BiteshipHealthCheck;
 use Sunrice\CommerceBiteship\BiteshipPlugin;
+use Sunrice\CommerceBiteship\BiteshipShipping;
 use Sunrice\CommerceBiteship\Client;
 
 /*
@@ -165,4 +166,19 @@ it('says "Not configured" until the key is set, and errors once a Biteship metho
     $this->method->update(['active' => true]);
     expect(app(BiteshipHealthCheck::class)->run()->status)->toBe('error')
         ->and(biteshipQuote(cartWithMugs(1), checkoutInput($this->method)))->toBe([]);
+});
+
+it('shows on the method form whether Biteship is configured and the webhook URL, never the token', function () {
+    config(['commerce-biteship.api_key' => null, 'commerce-biteship.webhook_token' => 'Tok3n-secret']);
+    actingAsUserWith(['commerce.settings.shipping']);
+
+    $page = json_encode($this->get("/admin/commerce/settings/shipping/zones/{$this->method->zone_id}/methods/create?type=biteship")->assertOk()->viewData('page'), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+    expect($page)->toContain('Not configured: add BITESHIP_API_KEY')->toContain('/biteship/webhook?token=<BITESHIP_WEBHOOK_TOKEN>')
+        ->not->toContain('Tok3n-secret');
+
+    // Staff on the Indonesian panel read it in Indonesian.
+    app()->setLocale('id');
+    expect(app(BiteshipShipping::class)->statusLine())->toStartWith('Belum dikonfigurasi: tambahkan BITESHIP_API_KEY')
+        ->and(__('Couriers'))->toBe('Kurir');
 });
