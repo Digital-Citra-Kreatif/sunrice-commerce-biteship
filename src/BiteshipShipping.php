@@ -38,6 +38,9 @@ class BiteshipShipping implements BooksShipments, ShippingMethodType, TracksShip
     /** Couriers that price by distance: both ends need coordinates. */
     public const INSTANT = ['gojek', 'grab', 'lalamove', 'borzo', 'paxel'];
 
+    /** Biteship's service types that are delivered the same day: only offered with both ends' map pins. */
+    public const SAME_DAY_TYPES = ['instant', 'same_day'];
+
     public const DEFAULT_COURIERS = ['jne', 'jnt', 'sicepat', 'anteraja', 'pos'];
 
     /** Biteship's item categories. */
@@ -124,7 +127,10 @@ class BiteshipShipping implements BooksShipments, ShippingMethodType, TracksShip
         }
         $origin = $this->locations->origin($request->origin, self::isStore($request->origin));
         $destination = $this->locations->locate($request->destination);
-        $couriers = self::couriers($method, Locations::hasCoordinates($origin) && Locations::hasCoordinates($destination));
+        // Instant and same-day couriers need the store's pin and the customer's (Commerce's map pins); without both
+        // the customer silently gets the regular couriers only.
+        $pinned = Locations::hasCoordinates($origin) && Locations::hasCoordinates($destination);
+        $couriers = self::couriers($method, $pinned);
         if ($couriers === [] || ($destination['postal_code'] ?? $destination['area_id']) === null && ! Locations::hasCoordinates($destination)) {
             return [];
         }
@@ -150,6 +156,9 @@ class BiteshipShipping implements BooksShipments, ShippingMethodType, TracksShip
             if ($request->cod && ($price['available_for_cash_on_delivery'] ?? true) === false) {
                 continue;
             }
+            if (! $pinned && in_array(strtolower((string) ($price['service_type'] ?? '')), self::SAME_DAY_TYPES, true)) {
+                continue;   // a regular courier's same-day service (AnterAja, SiCepat…): it needs the pins too
+            }
             $courier = (string) ($price['courier_code'] ?? $price['company'] ?? '');
             $service = (string) ($price['courier_service_code'] ?? $price['type'] ?? '');
             if ($courier === '' || $service === '') {
@@ -174,7 +183,9 @@ class BiteshipShipping implements BooksShipments, ShippingMethodType, TracksShip
         // in meta.shipping_origin, Order::shippingOrigin()), else the store.
         $origin = $order->meta('shipping_origin');
         $branch = is_array($origin) && $origin !== [];
-        $store = Address::fromArray($branch ? $origin : (array) $this->settings->get('general.address', []));
+        // The store's own origin with its map pin ("lat, lng" in Settings → General) and region names, as quoted.
+        $store = $branch ? Address::fromArray($origin)
+            : (class_exists(ShippingOrigins::class) ? ShippingOrigins::store() : Address::fromArray((array) $this->settings->get('general.address', [])));
         $to = $order->shippingAddress();
         if ($courier === '' || $type === '' || $to === null) {
             throw new BiteshipException('The order has no Biteship service or shipping address.');

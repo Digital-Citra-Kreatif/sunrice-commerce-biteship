@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.4.2 (2026-12-06)
+
+- **Instant and same-day couriers with Commerce's map pins.** The customer's pin (Commerce ≥ 0.6.68, Use my
+  location or Set pin on map) and the store's (Settings → General → Map pin, or `BITESHIP_ORIGIN_LATITUDE`/
+  `LONGITUDE`) are sent with the rate request; instant couriers and regular couriers' same-day services
+  (`service_type` `instant`/`same_day`) are offered only when both exist, otherwise checkout silently lists the
+  regular couriers only.
+- **Bookings use the store's pin.** A booking from the store read the raw settings address and sent no
+  `origin_coordinate` when the pin was set in Settings (only the env pair worked), so an instant booking lacked
+  the pickup point; it now uses Commerce's shipping origin (`ShippingOrigins::store()`), as the rate did.
+- A point off the map (`0,0`, out of range) is ignored instead of sent.
+
 ## 0.4.1 (2026-12-06)
 
 - The Biteship method's form says whether Biteship is configured ("Not configured: add

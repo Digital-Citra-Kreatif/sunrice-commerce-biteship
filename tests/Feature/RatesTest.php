@@ -5,16 +5,6 @@ declare(strict_types=1);
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Sunrice\Commerce\Cart\CartView;
-use Sunrice\Commerce\Checkout\CheckoutData;
-
-/** The rates checkout shows for the input. @return array<int, array<string, mixed>> */
-function quotedRates($cart, array $input): array
-{
-    app()->forgetScopedInstances();
-
-    return CartView::for($cart->fresh(), CheckoutData::fromCart($cart->fresh())->merge($input)->context())->state->shipping['rates'] ?? [];
-}
 
 beforeEach(function () {
     $this->method = biteshipStore();
@@ -60,7 +50,7 @@ it('leaves instant couriers out until the customer\'s address has coordinates', 
 
     quotedRates($this->cart, checkoutInput($this->method));
 
-    // Commerce addresses have no coordinates yet, so the customer's end is missing.
+    // The customer's address has no map pin, so the customer's end is missing.
     Http::assertSent(fn (Request $r) => $r['couriers'] === 'jne,sicepat' && $r['origin_latitude'] === -6.86);
 });
 

@@ -118,6 +118,14 @@ function cartWithMugs(int $quantity = 2): Cart
     return $cart;
 }
 
+/** The rates checkout shows for the input. @return array<int, array<string, mixed>> */
+function quotedRates($cart, array $input): array
+{
+    app()->forgetScopedInstances();
+
+    return CartView::for($cart->fresh(), CheckoutData::fromCart($cart->fresh())->merge($input)->context())->state->shipping['rates'] ?? [];
+}
+
 /** Places the order through POST /checkout. */
 function placeOrder(Cart $cart, array $input): Order
 {
