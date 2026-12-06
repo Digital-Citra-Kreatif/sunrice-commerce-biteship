@@ -79,9 +79,25 @@ function mug(): Variant
     return Variant::query()->where('sku', 'MUG')->firstOrFail();
 }
 
+/**
+ * Signs in on the site as a customer with this address (made on first use, verified): every
+ * order belongs to an account, so checkout needs one.
+ */
+function buyer(string $email = 'rina@example.com', string $name = 'Rina'): User
+{
+    $email = mb_strtolower($email);
+    $user = User::query()->where('email', $email)->first()
+        ?? User::query()->create(['name' => $name, 'email' => $email, 'password' => 'secret-pass', 'email_verified_at' => now()]);
+    auth('account')->setUser($user);
+
+    return $user;
+}
+
 /** Checkout input for a Sarijadi (Bandung, 40151) address. @return array<string, mixed> */
 function checkoutInput(ShippingMethod $method, string $service = 'jne.reg', array $overrides = []): array
 {
+    buyer((string) ($overrides['email'] ?? 'rina@example.com'));
+
     return array_replace_recursive([
         'name' => 'Rina', 'email' => 'rina@example.com', 'phone' => '0812 3456 7890',
         'shipping_address' => ['name' => 'Rina', 'phone' => '0812 3456 7890', 'country' => 'ID', 'province_code' => '32', 'city_code' => '32.73',

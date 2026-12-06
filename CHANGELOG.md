@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.4.0 (2026-12-06)
+
+Needs Sunrice Commerce 0.6 and Sunrice 0.8 (`sunrice/commerce` `^0.6`, `sunrice/admin` `^0.8`).
+Update with `composer require sunrice/commerce-biteship:^0.4 -W`. No migration.
+
+- **No panel provider edit**: the admin plugin registers itself after commerce's
+  (`commerce-biteship.register_plugin`, on by default; an app that adds it itself is left alone).
+- **Retries and timeouts**: a 5 s connect timeout and two quick retries when Biteship doesn't answer
+  or fails with a 5xx (`BITESHIP_CONNECT_TIMEOUT`, `BITESHIP_RETRIES`); booking again stays safe
+  (the order number is the reference). Connection errors no longer carry transport details.
+- **Health check** says "Not configured" while there is no key and no active Biteship method, and is
+  an error once a method is active without it.
+- Tests for rates cached per cart and destination, bundle weights, insurance, retries and Biteship's
+  documented webhook bodies; [docs/setup.md](docs/setup.md) for store owners.
+
 - The health check warns in production when `BITESHIP_WEBHOOK_TOKEN` is empty: the webhook then
   accepts calls from anyone (each can only make the store fetch a booking from Biteship again).
   The README now sets the token up as part of adding the webhook. Webhooks without a configured

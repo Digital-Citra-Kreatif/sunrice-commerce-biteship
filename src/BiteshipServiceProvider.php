@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
+use Sunrice\Admin\Panel;
+use Sunrice\Commerce\CommercePlugin;
 use Sunrice\Commerce\Facades\Commerce;
 use Sunrice\Commerce\Features\Feature;
 use Sunrice\Commerce\Orders\Events\OrderPaid;
@@ -29,6 +31,14 @@ class BiteshipServiceProvider extends PackageServiceProvider
     public function packageRegistered(): void
     {
         $this->app->singleton(Client::class);
+        // The panel gets the booking panel without editing the app's panel provider (one that adds it itself is left alone).
+        $this->app->extend(Panel::class, function (Panel $panel): Panel {
+            if (config('commerce-biteship.register_plugin', true) && $panel->hasPlugin(CommercePlugin::ID) && ! $panel->hasPlugin(BiteshipPlugin::ID)) {
+                $panel->plugin(BiteshipPlugin::make());
+            }
+
+            return $panel;
+        });
     }
 
     public function packageBooted(): void
