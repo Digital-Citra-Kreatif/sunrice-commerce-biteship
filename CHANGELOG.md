@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The Biteship line in Features reads in Indonesian for staff on the Indonesian panel.
+
 ## 0.4.3 (2026-12-30)
 
 - **A refused booking says what to do next**, once, in the order page's Biteship panel and in the
