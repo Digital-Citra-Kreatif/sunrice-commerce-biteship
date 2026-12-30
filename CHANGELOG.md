@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.3 (2026-12-30)
 
 - **A refused booking says what to do next**, once, in the order page's Biteship panel and in the
   panel's language, with Biteship's own reason under it. Screen readers announce it. The same goes
