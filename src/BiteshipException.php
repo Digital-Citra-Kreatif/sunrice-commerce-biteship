@@ -6,7 +6,7 @@ namespace Sunrice\CommerceBiteship;
 
 use RuntimeException;
 
-/** Biteship refused a request or couldn't be reached; the message is Biteship's own. */
+/** Biteship refused a request (the message is Biteship's own) or couldn't be reached ($unreachable). */
 class BiteshipException extends RuntimeException
 {
     /** The order reference was used before (details.order_id is that booking). */
@@ -16,7 +16,7 @@ class BiteshipException extends RuntimeException
     public const NO_RATES = [40001001, 40001010];
 
     /** @param  array<string, mixed>  $details */
-    public function __construct(string $message, public readonly ?int $errorCode = null, public readonly array $details = [])
+    public function __construct(string $message, public readonly ?int $errorCode = null, public readonly array $details = [], public readonly bool $unreachable = false)
     {
         parent::__construct($message);
     }

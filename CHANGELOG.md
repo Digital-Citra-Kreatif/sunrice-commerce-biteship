@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **A refused booking says what to do next**, once, in the order page's Biteship panel and in the
+  panel's language, with Biteship's own reason under it. Screen readers announce it. The same goes
+  for a refused cancellation or refresh, and for when Biteship doesn't answer or isn't connected.
+- **Cancelling a booking asks in the panel's own dialog**, naming the courier and the order.
+- **The Biteship panel looks and reads like the rest of the order page**, in English and Indonesian,
+  light and dark. Links that open a new tab show it, and orders that aren't shipped with Biteship no
+  longer have an empty panel.
+- **The shipping method's form shows what applies**: a setting left empty shows its default instead
+  of "—", and does the same as before. Its help says in plain words whether Biteship is connected; the
+  key, the webhook token and the webhook address are in [docs/setup.md](docs/setup.md).
+- Needs Sunrice Admin 0.8.31 (`sunrice/admin` `^0.8.31`). The panel now has a stylesheet: run
+  `php artisan sunrice:assets` after updating.
+
 ## 0.4.2 (2026-12-06)
 
 - **Instant and same-day couriers with Commerce's map pins.** The customer's pin (Commerce ≥ 0.6.69, Use my

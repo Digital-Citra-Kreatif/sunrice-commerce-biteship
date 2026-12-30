@@ -36,7 +36,7 @@ class Labels
             return null;
         }
         try {
-            return $this->client->shippingLabel($id, array_filter(['paper_size' => $method->setting('label_paper')]));
+            return $this->client->shippingLabel($id, isset(BiteshipShipping::LABEL_PAPER[$method->setting('label_paper')]) ? ['paper_size' => $method->setting('label_paper')] : []);
         } catch (BiteshipException $e) {
             report($e);
 

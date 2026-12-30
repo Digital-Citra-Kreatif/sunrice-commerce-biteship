@@ -5,3 +5,9 @@
 /phpstan.neon export-ignore
 /pint.json export-ignore
 /testbench.yaml export-ignore
+/package.json export-ignore
+/package-lock.json export-ignore
+/tsconfig.json export-ignore
+/vite.config.ts export-ignore
+/resources/css export-ignore
+/resources/js export-ignore

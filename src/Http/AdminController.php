@@ -26,21 +26,24 @@ class AdminController
     {
         $this->guard();
 
-        return $this->attempt(fn () => $book->handle($order, Actor::admin($request->user())), 'Pickup booked.');
+        return $this->attempt($order, fn () => $book->handle($order, Actor::admin($request->user())), __('Pickup booked.'),
+            __('The courier wasn\'t booked. Check the reason below and try again, or arrange a courier yourself and record it with Add shipment.'));
     }
 
     public function cancel(Request $request, Order $order, Shipment $shipment, CancelPickup $cancel): RedirectResponse
     {
         $this->guard($order, $shipment);
 
-        return $this->attempt(fn () => $cancel->handle($shipment, Actor::admin($request->user())), 'Booking cancelled.');
+        return $this->attempt($order, fn () => $cancel->handle($shipment, Actor::admin($request->user())), __('Booking cancelled.'),
+            __('The booking may still be active. Use Refresh to see its status, then try again or cancel it in Biteship\'s dashboard.'));
     }
 
     public function refresh(Order $order, Shipment $shipment, Client $client, Bookings $bookings): RedirectResponse
     {
         $this->guard($order, $shipment);
 
-        return $this->attempt(fn () => $bookings->apply($shipment, $client->order((string) $shipment->meta['biteship']['order_id'])), 'Booking updated.');
+        return $this->attempt($order, fn () => $bookings->apply($shipment, $client->order((string) $shipment->meta['biteship']['order_id'])), __('Booking updated.'),
+            __('The booking couldn\'t be updated. Try again, or look it up in Biteship\'s dashboard.'));
     }
 
     public function label(Order $order, Shipment $shipment, Labels $labels): Response
@@ -64,14 +67,35 @@ class AdminController
         abort_if($shipment !== null && ($shipment->order_id !== $order?->id || ! isset($shipment->meta['biteship']['order_id'])), 404);
     }
 
-    protected function attempt(callable $action, string $success): RedirectResponse
+    /** The session key of what an order's card says after a refusal. */
+    public static function problemKey(Order $order): string
+    {
+        return "commerce-biteship-problem-{$order->id}";
+    }
+
+    /**
+     * A refusal is flashed for the card, which says it once, with what to do next. As a
+     * validation error the panel would show it in a toast as well.
+     */
+    protected function attempt(Order $order, callable $action, string $success, string $refused): RedirectResponse
     {
         try {
             $action();
+        } catch (ValidationException $e) {
+            return $this->problem($order, $e->validator->errors()->first());
         } catch (BiteshipException $e) {
-            throw ValidationException::withMessages(['biteship' => 'Biteship: '.$e->getMessage()]);
+            return match (true) {
+                ! app(Client::class)->configured() => $this->problem($order, __('Biteship isn\'t connected. Ask your developer to add the Biteship key.')),
+                $e->unreachable => $this->problem($order, __('Biteship isn\'t answering. Try again in a few minutes.')),
+                default => $this->problem($order, $refused, $e->getMessage()),
+            };
         }
 
         return back()->with('success', $success);
+    }
+
+    protected function problem(Order $order, string $message, ?string $reason = null): RedirectResponse
+    {
+        return back()->with(self::problemKey($order), ['message' => $message, 'reason' => $reason]);
     }
 }

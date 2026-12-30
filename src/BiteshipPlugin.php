@@ -39,6 +39,6 @@ final class BiteshipPlugin extends BasePlugin
         });
         $panel->bundle(PluginBundle::make(self::ID)->named('Biteship')
             ->publishedFrom(dirname(__DIR__).'/resources/dist', public_path('vendor/commerce-biteship'))
-            ->module('admin.js')->extends('Commerce/'));
+            ->module('admin.js')->style('admin.css')->extends('Commerce/'));
     }
 }

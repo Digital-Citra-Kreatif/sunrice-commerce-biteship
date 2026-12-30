@@ -96,11 +96,11 @@ class Client
         try {
             $response = $this->http()->{$method}($path, $data);
         } catch (ConnectionException $e) {
-            throw new BiteshipException('Biteship could not be reached ('.class_basename($e).').');
+            throw new BiteshipException('Biteship could not be reached ('.class_basename($e).').', unreachable: true);
         }
         $json = (array) $response->json();
         if ($response->failed() || ($json['success'] ?? true) === false) {
-            throw new BiteshipException((string) ($json['error'] ?? $json['message'] ?? 'Biteship returned HTTP '.$response->status()), isset($json['code']) ? (int) $json['code'] : null, (array) ($json['details'] ?? []));
+            throw new BiteshipException((string) ($json['error'] ?? $json['message'] ?? 'Biteship returned HTTP '.$response->status()), isset($json['code']) ? (int) $json['code'] : null, (array) ($json['details'] ?? []), $response->serverError());
         }
 
         return $json;

@@ -62,6 +62,7 @@ it('books cash on delivery orders when they are placed, collecting the total', f
 });
 
 it('waits for the order page when booking is manual, and books once', function () {
+    config(['sunrice-admin.locale' => 'id']);
     $this->method->update(['settings' => [...$this->method->settings, 'booking' => 'manual']]);
     $order = biteshipOrderPlaced();
     Http::fake(['api.biteship.com/v1/orders' => Http::response(biteshipOrder())]);
@@ -70,23 +71,49 @@ it('waits for the order page when booking is manual, and books once', function (
 
     actingAsUserWith(['commerce.orders.view', 'commerce.shipments.manage']);
     $this->post("/admin/commerce/orders/{$order->id}/biteship/book")->assertRedirect()->assertSessionHasNoErrors();
-    $this->post("/admin/commerce/orders/{$order->id}/biteship/book")->assertSessionHasErrors('biteship');
+    $this->post("/admin/commerce/orders/{$order->id}/biteship/book")->assertSessionHasNoErrors();
+    expect(biteshipCard($order)['problem'])->toBe(['message' => 'Kurir untuk pesanan ini sudah dipesan. Detailnya ada di bawah.', 'reason' => null]);
 
     expect($order->shipments()->count())->toBe(1);
     Http::assertSentCount(1);
 });
 
-it('shows Biteship refusals on the order page and timeline', function () {
+it('says a refused booking once, in the card and in the panel\'s language, with Biteship\'s reason', function () {
+    config(['sunrice-admin.locale' => 'id']);
     $this->method->update(['settings' => [...$this->method->settings, 'booking' => 'manual']]);
     $order = biteshipOrderPlaced();
     app(MarkOrderPaid::class)->handle($order, Actor::system());
     Http::fake(['api.biteship.com/v1/orders' => Http::response(['success' => false, 'error' => 'Insufficient balance', 'code' => 40002001], 400)]);
 
     actingAsUserWith(['commerce.orders.view', 'commerce.shipments.manage']);
-    $this->post("/admin/commerce/orders/{$order->id}/biteship/book")->assertSessionHasErrors(['biteship' => 'Biteship: Insufficient balance']);
+    $this->post("/admin/commerce/orders/{$order->id}/biteship/book")->assertRedirect()
+        ->assertSessionHasNoErrors()->assertSessionMissing('error');   // the panel would show either in a toast as well
+
+    expect(biteshipCard($order)['problem'])->toBe([
+        'message' => 'Kurir gagal dipesan. Cek alasannya di bawah lalu coba lagi, atau pesan kurir sendiri dan catat lewat Tambah pengiriman.',
+        'reason' => 'Insufficient balance',
+    ]);
 
     expect($order->shipments()->count())->toBe(0)
         ->and($order->events()->pluck('message')->implode("\n"))->toContain('Insufficient balance');
+});
+
+it('says what to do when Biteship is down or not connected, without a technical reason', function () {
+    config(['sunrice-admin.locale' => 'id']);
+    config(['commerce-biteship.retries' => 0]);
+    $this->method->update(['settings' => [...$this->method->settings, 'booking' => 'manual']]);
+    $order = biteshipOrderPlaced();
+    app(MarkOrderPaid::class)->handle($order, Actor::system());
+    actingAsUserWith(['commerce.orders.view', 'commerce.shipments.manage']);
+    $url = "/admin/commerce/orders/{$order->id}/biteship/book";
+
+    Http::fake(['api.biteship.com/v1/orders' => Http::response('Bad gateway', 502)]);
+    $this->post($url)->assertSessionHasNoErrors();
+    expect(biteshipCard($order)['problem'])->toBe(['message' => 'Biteship sedang tidak merespons. Coba lagi beberapa menit lagi.', 'reason' => null]);
+
+    config(['commerce-biteship.api_key' => null]);
+    $this->post($url)->assertSessionHasNoErrors();
+    expect(biteshipCard($order)['problem'])->toBe(['message' => 'Biteship belum terhubung. Minta developer Anda memasang kunci Biteship.', 'reason' => null]);
 });
 
 it('cancels a booking and books it again on the same shipment', function () {
@@ -199,6 +226,7 @@ it('takes over a booking Biteship already has for the reference', function () {
 });
 
 it('cancels only until pickup, and notes a price change at pickup', function () {
+    config(['sunrice-admin.locale' => 'id']);
     $order = biteshipOrderPlaced();
     Http::fake(['api.biteship.com/v1/orders' => Http::response(biteshipOrder())]);
     Http::fakeSequence('api.biteship.com/v1/orders/bs_order_1')->push(biteshipOrder('picked', 'JNE0001', ['price' => 15000]));
@@ -207,7 +235,8 @@ it('cancels only until pickup, and notes a price change at pickup', function () 
 
     $this->postJson('/biteship/webhook', ['event' => 'order.price', 'order_id' => 'bs_order_1'])->assertOk();
     actingAsUserWith(['commerce.orders.view', 'commerce.shipments.manage']);
-    $this->post("/admin/commerce/orders/{$order->id}/biteship/{$shipment->id}/cancel")->assertSessionHasErrors('biteship');
+    $this->post("/admin/commerce/orders/{$order->id}/biteship/{$shipment->id}/cancel")->assertSessionHasNoErrors();
+    expect(biteshipCard($order)['problem']['message'])->toStartWith('Pemesanan ini tidak bisa dibatalkan lagi');
 
     expect($shipment->fresh()->cost)->toBe(15000)
         ->and($order->events()->pluck('message')->implode("\n"))->toContain('Rp12.500')->toContain('Rp15.000');

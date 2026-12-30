@@ -136,6 +136,14 @@ function placeOrder(Cart $cart, array $input): Order
     return Order::query()->latest('id')->firstOrFail();
 }
 
+/** What the order page's Biteship card gets, with what the last request flashed. @return array<string, mixed> */
+function biteshipCard(Order $order): array
+{
+    $panels = test()->get("/admin/commerce/orders/{$order->id}")->assertOk()->viewData('page')['props']['panels'];
+
+    return collect($panels)->firstWhere('key', 'biteship')['data'];
+}
+
 /** Biteship's rates response with JNE REG, SiCepat REG (no COD) and Grab Instant. @return array<string, mixed> */
 function biteshipRates(): array
 {

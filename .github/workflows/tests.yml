@@ -37,3 +37,25 @@ jobs:
 
       - name: Tests
         run: composer test
+
+  panel:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Build the order page's panel
+        run: |
+          npm ci
+          npm run build
+
+      - name: Fail when resources/dist is out of date
+        run: git diff --exit-code --stat resources/dist
+
+      - name: Tests
+        run: npm test

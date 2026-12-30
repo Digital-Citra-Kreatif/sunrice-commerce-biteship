@@ -1,0 +1,17 @@
+/*
+ * The order page's Biteship card: layout only, in the panel's colours, so it
+ * follows the panel's branding and dark mode. Every class starts with
+ * biteship-, so nothing here can reach the panel's own.
+ */
+.biteship-card { display: grid; gap: 1rem; font-size: 0.875rem; }
+.biteship-facts { display: grid; gap: 0.5rem 1.5rem; }
+.biteship-facts > div { display: grid; align-content: start; justify-items: start; gap: 0.125rem; min-width: 0; }
+.biteship-facts dt { font-size: 0.75rem; color: var(--muted-foreground); }
+.biteship-facts dd { min-width: 0; overflow-wrap: anywhere; }
+.biteship-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.biteship-problem { display: grid; gap: 0.25rem; border: 1px solid var(--destructive); border-radius: 0.5rem; padding: 0.75rem; color: var(--destructive); }
+.biteship-problem p + p { font-size: 0.8125rem; color: var(--muted-foreground); }
+
+@media (width >= 40rem) {
+    .biteship-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

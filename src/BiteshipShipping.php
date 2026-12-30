@@ -43,6 +43,9 @@ class BiteshipShipping implements BooksShipments, ShippingMethodType, TracksShip
 
     public const DEFAULT_COURIERS = ['jne', 'jnt', 'sicepat', 'anteraja', 'pos'];
 
+    /** What a method does where its settings are empty. */
+    public const DEFAULTS = ['couriers' => self::DEFAULT_COURIERS, 'booking' => 'manual', 'collection' => 'pickup', 'label' => 'store', 'label_paper' => 'dashboard', 'category' => 'others'];
+
     /** Biteship's item categories. */
     public const CATEGORIES = [
         'others' => 'Other', 'fashion' => 'Fashion', 'healthcare' => 'Health care', 'food_and_drink' => 'Food and drink',
@@ -70,8 +73,10 @@ class BiteshipShipping implements BooksShipments, ShippingMethodType, TracksShip
 
     public function settingsSchema(): array
     {
-        return [
-            ['handle' => 'couriers', 'type' => 'select', 'label' => 'Couriers', 'instructions' => $this->statusLine().' '.__('GoSend, GrabExpress, Lalamove, Borzo and Paxel need the coordinates of the store and the customer.'),
+        $fields = [
+            ['handle' => 'couriers', 'type' => 'select', 'label' => 'Couriers', 'instructions' => $this->statusLine().' '
+                .__('With none ticked, checkout offers :couriers.', ['couriers' => implode(', ', array_map(fn (string $code): string => self::COURIERS[$code], self::DEFAULT_COURIERS))]).' '
+                .__('GoSend, GrabExpress, Lalamove, Borzo and Paxel need the coordinates of the store and the customer.'),
                 'config' => ['multiple' => true, 'options' => array_map(fn ($code, $name) => ['value' => $code, 'label' => $name], array_keys(self::COURIERS), self::COURIERS)]],
             ['handle' => 'booking', 'type' => 'select', 'label' => 'Book the pickup', 'config' => ['options' => [
                 ['value' => 'manual', 'label' => 'From the order page'],
@@ -87,23 +92,36 @@ class BiteshipShipping implements BooksShipments, ShippingMethodType, TracksShip
                     ['value' => 'store', 'label' => 'The store\'s label (A6, drawn by the store)'],
                     ['value' => 'biteship', 'label' => 'Biteship\'s label (from Biteship)'],
                 ]]],
-            ['handle' => 'label_paper', 'type' => 'select', 'label' => 'Biteship label paper', 'config' => ['options' => array_map(fn ($value, $label) => ['value' => $value, 'label' => $label], array_keys(self::LABEL_PAPER), self::LABEL_PAPER)]],
+            ['handle' => 'label_paper', 'type' => 'select', 'label' => 'Biteship label paper', 'config' => ['options' => [
+                ['value' => 'dashboard', 'label' => 'As set in Biteship\'s dashboard'],
+                ...array_map(fn ($value, $label) => ['value' => $value, 'label' => $label], array_keys(self::LABEL_PAPER), self::LABEL_PAPER),
+            ]]],
             ['handle' => 'category', 'type' => 'select', 'label' => 'What you ship', 'instructions' => 'Tells the courier how to handle parcels; food and drink gets instant couriers assigned faster.',
                 'config' => ['options' => array_map(fn ($value, $label) => ['value' => $value, 'label' => $label], array_keys(self::CATEGORIES), self::CATEGORIES)]],
         ];
+
+        // One of its choices always applies, so a select shows its default and has no "none".
+        return array_map(fn (array $field): array => isset(self::DEFAULTS[$field['handle']]) && $field['handle'] !== 'couriers'
+            ? [...$field, 'required' => true, 'config' => [...$field['config'], 'default' => self::DEFAULTS[$field['handle']]]] : $field, $fields);
     }
 
-    /** Configured or not, which mode, and the webhook URL for Biteship's dashboard (the token named, never shown). */
+    /** Connected or not, and in which mode, for shop staff. The key, the webhook and their names are in docs/setup.md. */
     public function statusLine(): string
     {
-        $url = route('commerce-biteship.webhook').'?token=<BITESHIP_WEBHOOK_TOKEN>';
-        if (! $this->client->configured()) {
-            return __('Not configured: add BITESHIP_API_KEY to .env. Until then checkout shows no Biteship rates.').' '.__('Webhook URL for Biteship: :url', ['url' => $url]);
-        }
+        return match (true) {
+            ! $this->client->configured() => __('Biteship isn\'t connected yet, so checkout shows no Biteship rates. Ask your developer to add the Biteship key.'),
+            $this->client->testing() => __('Biteship is connected in Testing Mode: bookings are simulated and no courier comes.'),
+            default => __('Biteship is connected.'),
+        };
+    }
 
-        return __($this->client->testing() ? 'Configured (Testing Mode: bookings are simulated).' : 'Configured (live).').' '
-            .__('Webhook URL for Biteship: :url', ['url' => $url]).' '
-            .__(filled(config('commerce-biteship.webhook_token')) ? 'BITESHIP_WEBHOOK_TOKEN is set.' : 'BITESHIP_WEBHOOK_TOKEN is missing.');
+    public static function fillDefaults(ShippingMethod $method): void
+    {
+        if ($method->type !== self::key() || ! array_key_exists('settings', $method->getAttributes())) {
+            return;
+        }
+        $method->settings = [...self::DEFAULTS, ...array_filter((array) $method->settings, fn (mixed $value): bool => ! in_array($value, [null, '', []], true))];
+        $method->syncOriginalAttribute('settings');
     }
 
     public function settingsRules(): array
@@ -115,7 +133,7 @@ class BiteshipShipping implements BooksShipments, ShippingMethodType, TracksShip
             'collection' => ['nullable', 'in:pickup,drop_off'],
             'category' => ['nullable', 'in:'.implode(',', array_keys(self::CATEGORIES))],
             'label' => ['nullable', 'in:store,biteship'],
-            'label_paper' => ['nullable', 'in:'.implode(',', array_keys(self::LABEL_PAPER))],
+            'label_paper' => ['nullable', 'in:dashboard,'.implode(',', array_keys(self::LABEL_PAPER))],
         ];
     }
 
