@@ -38,7 +38,7 @@ mode: each mode has its own webhooks):
 https://<your-store>/biteship/webhook?token=<BITESHIP_WEBHOOK_TOKEN>
 ```
 
-Furnishop staging: `https://furnishop.stag.demo-ku.com/biteship/webhook?token=<the token>`.
+For example, on a staging site: `https://staging.example.com/biteship/webhook?token=<the token>`.
 Events: `order.status`, `order.price`, `order.waybill_id`. Biteship calls it once when you save; it
 answers 200. Biteship doesn't sign webhooks, so the store never trusts their body: it only takes the
 order id and fetches the booking from Biteship's API. The token keeps strangers from triggering
