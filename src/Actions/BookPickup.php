@@ -39,23 +39,23 @@ class BookPickup
     public function handle(Order $order, Actor $actor): Shipment
     {
         if (($order->shipping_method['method'] ?? null) !== BiteshipShipping::key()) {
-            throw ValidationException::withMessages(['biteship' => 'This order is not shipped with Biteship.']);
+            throw ValidationException::withMessages(['biteship' => __('This order is not shipped with Biteship.')]);
         }
         if (! in_array($order->status, [OrderStatus::PROCESSING, OrderStatus::COMPLETED, OrderStatus::ON_HOLD], true)) {
-            throw ValidationException::withMessages(['biteship' => 'Only processing orders can be booked.']);
+            throw ValidationException::withMessages(['biteship' => __('A courier can be booked once the order is being processed.')]);
         }
 
         return Cache::lock("commerce-biteship:book:{$order->id}", 30)->block(10, function () use ($order, $actor): Shipment {
             $order->refresh();
             $previous = $this->bookings->shipmentFor($order);
             if (Bookings::active($previous)) {
-                throw ValidationException::withMessages(['biteship' => 'This order is already booked with Biteship.']);
+                throw ValidationException::withMessages(['biteship' => __('This order is already booked. The booking is shown below.')]);
             }
             $rebook = $previous !== null && $previous->status === 'cancelled';
             $attempt = (int) ($previous->meta['biteship']['attempt'] ?? 0) + 1;
             $shipment = $rebook ? $previous : new Shipment(['order_id' => $order->id, 'items' => $this->unshipped($order)]);
             if ($shipment->items === []) {
-                throw ValidationException::withMessages(['biteship' => 'Everything in this order has been shipped.']);
+                throw ValidationException::withMessages(['biteship' => __('Everything in this order has already been shipped, so there is nothing to book.')]);
             }
             $shipment->meta = [...(array) $shipment->meta, 'biteship' => [...(array) ($shipment->meta['biteship'] ?? []), 'attempt' => $attempt]];
 

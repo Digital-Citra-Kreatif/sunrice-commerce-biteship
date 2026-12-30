@@ -60,7 +60,7 @@ dashboard. In order:
 **Going live**
 
 10. Integrations → API → **Aktivasi Order API**: choose the live key and couriers, paste the test
-    order's Biteship id (the panel's "Booking"), say you use your own label and upload a label
+    order's Biteship id (the panel's "Booking ID"), say you use your own label and upload a label
     printed from the test order, and submit. Wait for the status **Aktif**.
 11. Put the `biteship_live.` key in `BITESHIP_API_KEY` and add the webhook again with Testing Mode
     off: each mode has its own webhooks.
@@ -77,7 +77,7 @@ rates, areas and tracking are real data that Biteship counts as paid usage.
 composer require sunrice/commerce-biteship
 ```
 
-Requirements: PHP 8.4+, Laravel 13, Sunrice 0.8 and Sunrice Commerce 0.6 (`sunrice/admin` `^0.8`,
+Requirements: PHP 8.4+, Laravel 13, Sunrice 0.8.31 and Sunrice Commerce 0.6 (`sunrice/admin` `^0.8.31`,
 `sunrice/commerce` `^0.6`).
 
 The package adds its admin plugin (`BiteshipPlugin`: the order page's booking routes and Biteship
@@ -124,8 +124,11 @@ Settings → Store → Shipping → a zone → add a method of the type **Bitesh
 | Hand over | The courier picks up at the store, or you drop parcels off at the courier |
 | Insure parcels for their value | Adds Biteship's insurance to rates and bookings |
 | Shipping label | **The store's label** (A6, drawn by the package; the default) or **Biteship's label** (see [Booking, cancelling and labels](#booking-cancelling-and-labels)) |
-| Biteship label paper | For Biteship's label: 10 × 15 cm (Biteship's default), 8 × 10 cm or A4 |
+| Biteship label paper | For Biteship's label: as set in Biteship's dashboard (the default), 10 × 15 cm, 8 × 10 cm or A4 |
 | What you ship | Biteship's item category (fashion, food and drink, electronics…); food and drink gets instant couriers assigned faster |
+
+A setting left empty shows and does what its default says. The form also says whether Biteship is
+connected; for the key and the webhook address see [docs/setup.md](docs/setup.md).
 
 The usual method settings (title, minimum subtotal, maximum weight…) apply too.
 
@@ -149,11 +152,12 @@ link and the price you pay; the order is marked shipped and the customer gets co
 
 The **Biteship** panel on the order page (permission `commerce.shipments.manage`; with commerce's
 order scopes, `Commerce::scopeAdminOrders()`, only for orders the staff member may see) shows the
-booking (status, courier, waybill, driver, price, live tracking) and has the buttons:
+booking (status, courier, tracking number, driver, shipping cost, live tracking) in the panel's
+language, and has the buttons below. Orders that aren't shipped with Biteship don't show it. What
+Biteship refuses is said in the panel, with what to do next and Biteship's own reason.
 
 - **Book pickup**: for orders whose method books from the order page, or when an automatic booking
-  failed. Failures (no balance, an address Biteship can't find) are on the order's timeline and
-  on the panel.
+  failed. Failures (no balance, an address Biteship can't find) are on the order's timeline too.
 - **Print label**: the shipping label PDF.
   - **The store's label** (default): the sender is where the pickup was booked (the order's branch
     when an extension chose one, else the store). Override the template with
@@ -240,7 +244,7 @@ Biteship activates the Order API for live keys only after reviewing a test integ
 (dashboard → Integrations → API → **Aktivasi Order API**):
 
 1. In Testing Mode, place an order in the store and book it (Book pickup on the order page). Copy
-   its Biteship order id from the panel ("Booking"): the form asks for a **Test Order ID**.
+   its Biteship order id from the panel ("Booking ID"): the form asks for a **Test Order ID**.
 2. Choose the live key and the couriers to activate.
 3. The form asks whether you use your own shipping label: you do. Upload a sample made with
    **Print label** on the test order.
@@ -286,6 +290,15 @@ composer install
 composer test      # Pest, with Biteship's API faked
 composer lint      # Pint
 composer analyse   # Larastan
+```
+
+The order page's panel is `resources/js` and `resources/css`, built to `resources/dist` (commit the
+build with the change):
+
+```bash
+npm ci
+npm run build
+npm test           # the built panel's texts, question and links
 ```
 
 `sunrice/admin`, `sunrice/cms` and `sunrice/commerce` come from Packagist. To work against local checkouts next to this one, copy `composer.json` to

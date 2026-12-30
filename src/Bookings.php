@@ -110,6 +110,17 @@ class Bookings
         return __($key) === $key ? ucfirst(str_replace('_', ' ', $status)) : __($key);
     }
 
+    /** The panel's badge for a status. */
+    public static function statusTone(string $status): string
+    {
+        return match ($status) {
+            'delivered' => 'success',
+            'on_hold' => 'warning',
+            'rejected', 'courier_not_found', 'disposed' => 'destructive',
+            default => 'secondary',
+        };
+    }
+
     /**
      * Brings the shipment up to date with the Biteship order (fetched from
      * the API, never taken from a webhook body).

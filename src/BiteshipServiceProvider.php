@@ -15,7 +15,9 @@ use Sunrice\Commerce\Features\Feature;
 use Sunrice\Commerce\Orders\Events\OrderPaid;
 use Sunrice\Commerce\Orders\Events\OrderPlaced;
 use Sunrice\Commerce\Orders\Models\Order;
+use Sunrice\Commerce\Shipping\Models\ShippingMethod;
 use Sunrice\Commerce\Support\MoneyFormatter;
+use Sunrice\CommerceBiteship\Http\AdminController;
 use Sunrice\CommerceBiteship\Listeners\BookWhenReady;
 
 class BiteshipServiceProvider extends PackageServiceProvider
@@ -47,6 +49,8 @@ class BiteshipServiceProvider extends PackageServiceProvider
         $this->loadJsonTranslationsFrom(__DIR__.'/../resources/lang');
         Commerce::registerFeature(new Feature('biteship', 'shipping', 'Biteship', 'Live rates from Indonesian couriers, pickup booking, tracking and shipping labels.', ['shipping']));
         Commerce::registerShippingMethodType(BiteshipShipping::class);
+        // A setting left empty reads as its default, so the method's form shows what checkout and bookings do.
+        ShippingMethod::retrieved(BiteshipShipping::fillDefaults(...));
         Commerce::registerHealthCheck(BiteshipHealthCheck::class);
         Commerce::registerOrderPanel('biteship', 'Biteship', fn (Order $order): array => $this->panel($order), 'commerce.shipments.manage', 40);
         foreach (['tiki' => 'TIKI', 'sap' => 'SAP Express', 'jdl' => 'JDL Express', 'lalamove' => 'Lalamove', 'borzo' => 'Borzo', 'paxel' => 'Paxel'] as $key => $name) {
@@ -84,9 +88,11 @@ class BiteshipServiceProvider extends PackageServiceProvider
         return [
             'service' => $order->shipping_method['label'] ?? null,
             'testing' => app(Client::class)->testing(),
+            'problem' => session(AdminController::problemKey($order)),
             'booking' => $shipment === null ? null : [
                 'order_id' => $booking['order_id'] ?? null,
                 'status_label' => Bookings::statusLabel((string) ($booking['status'] ?? '')),
+                'status_tone' => Bookings::statusTone((string) ($booking['status'] ?? '')),
                 'courier' => trim(($shipment->courier_name ?? '').' '.strtoupper((string) ($booking['type'] ?? ''))),
                 'waybill' => $shipment->tracking_number,
                 'link' => $booking['link'] ?? $shipment->tracking_url,

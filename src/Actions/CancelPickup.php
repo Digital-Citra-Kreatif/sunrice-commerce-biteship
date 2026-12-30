@@ -18,7 +18,7 @@ class CancelPickup
     public function handle(Shipment $shipment, Actor $actor, string $reason = 'Cancelled by the store'): Shipment
     {
         if (! Bookings::cancellable($shipment)) {
-            throw ValidationException::withMessages(['biteship' => 'The courier has picked this parcel up: Biteship can\'t cancel it any more.']);
+            throw ValidationException::withMessages(['biteship' => __('This booking can\'t be cancelled any more: the courier has the parcel, or the booking has already ended. Check its status below.')]);
         }
         $this->cancelRemote((string) $shipment->meta['biteship']['order_id'], $reason);
         $this->bookings->apply($shipment, $this->client->order((string) $shipment->meta['biteship']['order_id']));

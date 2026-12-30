@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Sunrice\Admin\Panel;
 use Sunrice\Cms\Actions\Entries\CreateEntry;
@@ -168,17 +169,22 @@ it('says "Not configured" until the key is set, and errors once a Biteship metho
         ->and(biteshipQuote(cartWithMugs(1), checkoutInput($this->method)))->toBe([]);
 });
 
-it('shows on the method form whether Biteship is configured and the webhook URL, never the token', function () {
-    config(['commerce-biteship.api_key' => null, 'commerce-biteship.webhook_token' => 'Tok3n-secret']);
+it('says on the method form whether Biteship is connected, without server variables or the token', function () {
+    config(['commerce-biteship.api_key' => null, 'commerce-biteship.webhook_token' => 'Tok3n-secret', 'sunrice-admin.locale' => 'id']);
     actingAsUserWith(['commerce.settings.shipping']);
 
     $page = json_encode($this->get("/admin/commerce/settings/shipping/zones/{$this->method->zone_id}/methods/create?type=biteship")->assertOk()->viewData('page'), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
-    expect($page)->toContain('Not configured: add BITESHIP_API_KEY')->toContain('/biteship/webhook?token=<BITESHIP_WEBHOOK_TOKEN>')
-        ->not->toContain('Tok3n-secret');
+    expect($page)->toContain('Minta developer Anda memasang kunci Biteship.')->not->toContain('BITESHIP_')->not->toContain('Tok3n-secret');
+});
 
-    // Staff on the Indonesian panel read it in Indonesian.
-    app()->setLocale('id');
-    expect(app(BiteshipShipping::class)->statusLine())->toStartWith('Belum dikonfigurasi: tambahkan BITESHIP_API_KEY')
-        ->and(__('Couriers'))->toBe('Kurir');
+it('shows and keeps the default of every setting left empty', function () {
+    actingAsUserWith(['commerce.settings.shipping']);
+    $settings = fn (string $url): array => $this->get("/admin/commerce/settings/shipping/{$url}")->assertOk()->viewData('page')['props']['form']['values']['settings'];
+
+    expect($settings("zones/{$this->method->zone_id}/methods/create?type=biteship"))->toMatchArray(Arr::except(BiteshipShipping::DEFAULTS, 'couriers'));
+
+    $this->method->update(['settings' => ['couriers' => [], 'booking' => null, 'category' => 'fashion', 'max_weight' => 5]]);
+    expect($settings("methods/{$this->method->id}/edit"))->toMatchArray([...BiteshipShipping::DEFAULTS, 'category' => 'fashion'])
+        ->and($this->method->fresh())->isDirty()->toBeFalse()->setting('max_weight')->toBe(5);
 });

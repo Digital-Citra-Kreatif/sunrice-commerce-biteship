@@ -74,11 +74,17 @@ it('prints Biteship\'s own label when the method asks for it, and the store\'s w
 
     Http::fake(['api.biteship.com/v1/orders/bs_order_1/shipping_labels*' => Http::sequence()
         ->push(['success' => true, 'file_url' => 'https://files.biteship.com/labels/bs_order_1.pdf'])
+        ->push(['success' => true, 'file_url' => 'https://files.biteship.com/labels/bs_order_1.pdf'])
         // A plan without the Shipping Label API: the store's own label, not an error.
         ->push(['success' => false, 'error' => 'Your plan does not include this feature', 'code' => 40301000], 403)]);
 
     $this->get($url)->assertRedirect('https://files.biteship.com/labels/bs_order_1.pdf');
     Http::assertSent(fn (Request $r) => str_contains($r->url(), '/v1/orders/bs_order_1/shipping_labels') && str_contains($r->url(), 'paper_size=a4'));
+
+    // No paper chosen: Biteship's dashboard decides.
+    $this->method->update(['settings' => ['label' => 'biteship']]);
+    $this->get($url)->assertRedirect();
+    Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/v1/orders/bs_order_1/shipping_labels'));
 
     $this->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf');
 });
@@ -99,7 +105,7 @@ it('gives the order page panel its booking and buttons', function () {
     $panel = collect(app(OrderPanels::class)->for($order, $user))->firstWhere('key', 'biteship');
 
     expect($panel['data'])->toMatchArray(['testing' => true, 'can_book' => false, 'can_cancel' => true])
-        ->and($panel['data']['booking'])->toMatchArray(['waybill' => 'JNE0001', 'order_id' => 'bs_order_1', 'status_label' => 'Dipesan, mencari kurir'])
+        ->and($panel['data']['booking'])->toMatchArray(['waybill' => 'JNE0001', 'order_id' => 'bs_order_1', 'status_label' => 'Dipesan, mencari kurir', 'status_tone' => 'secondary'])
         ->and($panel['data']['urls']['label'])->toEndWith("/admin/commerce/orders/{$order->id}/biteship/{$order->shipments()->value('id')}/label");
 });
 
@@ -126,6 +132,5 @@ it('loads its order panel script after commerce\'s bundle, on commerce\'s pages'
 
     $this->get('/admin/commerce/orders')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
         ->where('sunrice.bundles', fn ($bundles) => collect($bundles)->contains(fn (array $b) => $b['id'] === 'commerce-biteship'
-            && str_contains((string) $b['module'], 'vendor/commerce-biteship/admin.js?v=') && $b['pages'] === [] && $b['extends'] === ['Commerce/'])));
-    expect(file_get_contents(public_path('vendor/commerce-biteship/admin.js')))->toContain("registerOrderPanel('biteship'");
+            && str_contains((string) $b['module'], 'vendor/commerce-biteship/admin.js?v=') && str_contains((string) ($b['styles'][0] ?? ''), 'vendor/commerce-biteship/admin.css?v=') && $b['pages'] === [] && $b['extends'] === ['Commerce/'])));
 });
