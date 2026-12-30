@@ -4,6 +4,7 @@ providers:
   - Spatie\Honeypot\HoneypotServiceProvider
   - Laravel\Socialite\SocialiteServiceProvider
   - Sunrice\Account\AccountServiceProvider
+  - Sunrice\Notifications\NotificationsServiceProvider
   - Sunrice\Commerce\CommerceServiceProvider
   - Sunrice\CommerceBiteship\BiteshipServiceProvider
   - Workbench\App\Providers\AdminPanelProvider
