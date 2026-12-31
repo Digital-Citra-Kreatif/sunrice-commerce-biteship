@@ -178,6 +178,16 @@ it('says on the method form whether Biteship is connected, without server variab
     expect($page)->toContain('Minta developer Anda memasang kunci Biteship.')->not->toContain('BITESHIP_')->not->toContain('Tok3n-secret');
 });
 
+it('describes itself in Features in the panel\'s language', function () {
+    config(['sunrice-admin.locale' => 'id']);
+    actingAsUserWith(['commerce.settings.features']);
+
+    $groups = $this->get('/admin/commerce/settings/features')->assertOk()->viewData('page')['props']['groups'];
+
+    expect(collect($groups)->pluck('features')->flatten(1)->firstWhere('key', 'biteship')['description'])
+        ->toBe('Tarif langsung dari kurir Indonesia, pemesanan kurir, pelacakan, dan label pengiriman.');
+});
+
 it('shows and keeps the default of every setting left empty', function () {
     actingAsUserWith(['commerce.settings.shipping']);
     $settings = fn (string $url): array => $this->get("/admin/commerce/settings/shipping/{$url}")->assertOk()->viewData('page')['props']['form']['values']['settings'];
