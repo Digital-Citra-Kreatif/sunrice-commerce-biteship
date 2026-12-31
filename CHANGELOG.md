@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.6 (2026-12-31)
 
 - The store's A6 shipping label now says "Order number" in English and "Nomor pesanan" in Indonesian.
 
