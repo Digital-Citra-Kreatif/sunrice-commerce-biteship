@@ -10,8 +10,8 @@
 - **Tracking**: Biteship's webhooks (and commerce's hourly check) move the shipment to in transit
   and delivered.
 - **Shipping labels**: a printable A6 label drawn by the store, with the waybill barcode, routing
-  code, both addresses, weight, contents and the COD amount. Or Biteship's own label, from its
-  Shipping Label API (Biteship's Grow plan or higher).
+  code, both addresses, order number, weight, contents and the COD amount. Or Biteship's own label,
+  from its Shipping Label API (Biteship's Grow plan or higher).
 
 ## Contents
 
