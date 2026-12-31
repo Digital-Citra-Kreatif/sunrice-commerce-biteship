@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia;
 use Sunrice\Commerce\Commerce;
+use Sunrice\Commerce\Features\Actions\ToggleFeature;
 use Sunrice\Commerce\Health\HealthResult;
 use Sunrice\Commerce\Http\Middleware\ScopeAdminOrders;
 use Sunrice\Commerce\Orders\Actions\MarkOrderPaid;
@@ -97,6 +98,17 @@ it('prints the store\'s label by default without asking Biteship', function () {
     $this->get("/admin/commerce/orders/{$order->id}/biteship/{$shipment->id}/label")->assertOk()->assertHeader('Content-Type', 'application/pdf');
     Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'shipping_labels'));
 });
+
+it('omits the order panel when Biteship does not apply', function (string $method, bool $enabled) {
+    app(ToggleFeature::class)->handle('biteship', $enabled);
+    $order = new Order(['shipping_method' => ['method' => $method]]);
+    $user = actingAsUserWith(['commerce.orders.view', 'commerce.shipments.manage']);
+
+    expect(collect(app(OrderPanels::class)->for($order, $user))->pluck('key'))->not->toContain('biteship');
+})->with([
+    'another shipping method' => ['flat', true],
+    'feature disabled' => ['biteship', false],
+]);
 
 it('gives the order page panel its booking and buttons', function () {
     $order = paidBiteshipOrder();

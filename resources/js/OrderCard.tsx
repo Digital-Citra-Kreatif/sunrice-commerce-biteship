@@ -1,9 +1,9 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { router } from '@inertiajs/react';
 import { t } from '@imajiner/admin-sdk';
 import { Badge, Button, useConfirm } from '@imajiner/admin-sdk/ui';
 
-/** What BiteshipServiceProvider::panel() sends; an empty list for an order that isn't shipped with Biteship. */
+/** What BiteshipServiceProvider::panel() sends for a Biteship order. */
 interface CardData {
     service: string | null;
     testing: boolean;
@@ -24,30 +24,12 @@ interface CardData {
     urls: { book: string; cancel: string | null; refresh: string | null; label: string | null };
 }
 
-export default function OrderCard({ order, data }: { order: { number: string }; data: CardData | [] }) {
-    return Array.isArray(data) ? <NoCard /> : <Booking order={order.number} data={data} />;
-}
-
-/** Commerce draws a card around every order panel; this one takes it away when there is nothing to show. */
-function NoCard() {
-    const here = useRef<HTMLSpanElement>(null);
-    useLayoutEffect(() => {
-        const card = here.current?.closest<HTMLElement>('[data-card]');
-        if (!card) return;
-        card.hidden = true;
-
-        return () => { card.hidden = false; };
-    }, []);
-
-    return <span ref={here} />;
-}
-
-function Booking({ order, data }: { order: string; data: CardData }) {
+export default function OrderCard({ order, data }: { order: { number: string }; data: CardData }) {
     const { booking, problem, urls } = data;
     const [busy, setBusy] = useState(false);
     const [confirm, confirmDialog] = useConfirm();
     const post = (url: string) => router.post(url, {}, { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) });
-    const cancel = (url: string) => confirm(t('Cancel the :courier booking for :order? You can book again afterwards.', { courier: booking?.courier, order }), () => post(url),
+    const cancel = (url: string) => confirm(t('Cancel the :courier booking for :order? You can book again afterwards.', { courier: booking?.courier, order: order.number }), () => post(url),
         { label: t('Cancel booking'), destructive: true });
 
     return (

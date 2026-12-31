@@ -52,7 +52,7 @@ class BiteshipServiceProvider extends PackageServiceProvider
         // A setting left empty reads as its default, so the method's form shows what checkout and bookings do.
         ShippingMethod::retrieved(BiteshipShipping::fillDefaults(...));
         Commerce::registerHealthCheck(BiteshipHealthCheck::class);
-        Commerce::registerOrderPanel('biteship', 'Biteship', fn (Order $order): array => $this->panel($order), 'commerce.shipments.manage', 40);
+        Commerce::registerOrderPanel('biteship', 'Biteship', $this->panel(...), 'commerce.shipments.manage', 40);
         foreach (['tiki' => 'TIKI', 'sap' => 'SAP Express', 'jdl' => 'JDL Express', 'lalamove' => 'Lalamove', 'borzo' => 'Borzo', 'paxel' => 'Paxel'] as $key => $name) {
             Commerce::registerCourier($key, $name);
         }
@@ -70,11 +70,11 @@ class BiteshipServiceProvider extends PackageServiceProvider
         }
     }
 
-    /** @return array<string, mixed> the order page's Biteship panel (empty: not shipped with Biteship) */
-    protected function panel(Order $order): array
+    /** @return array<string, mixed>|null */
+    protected function panel(Order $order): ?array
     {
         if (! commerce_feature('biteship') || ($order->shipping_method['method'] ?? null) !== BiteshipShipping::key()) {
-            return [];
+            return null;
         }
         $shipment = app(Bookings::class)->shipmentFor($order);
         $booking = (array) ($shipment?->meta['biteship'] ?? []);
