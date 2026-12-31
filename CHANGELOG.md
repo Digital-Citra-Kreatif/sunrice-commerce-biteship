@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.5 (2026-12-31)
 
 - Commerce now omits the Biteship panel when the feature is off or the order uses another shipping
   method. Requires `sunrice/commerce` `^0.6.157`.
