@@ -50,6 +50,17 @@ it('prints a shipping label with the waybill, both addresses and the COD amount'
         ->toContain('BITESHIP TESTING MODE');
 });
 
+it('identifies the order number on the store shipping label', function (string $locale, string $caption) {
+    $order = paidBiteshipOrder();
+    app()->setLocale($locale);
+
+    expect(app(Labels::class)->html($order->shipments()->sole()))
+        ->toContain(">{$caption}</div><strong>{$order->number}</strong>");
+})->with([
+    ['en', 'Order number'],
+    ['id', 'Nomor pesanan'],
+]);
+
 it('answers 404 for an order outside the staff member\'s scope', function () {
     if (! class_exists(ScopeAdminOrders::class)) {
         $this->markTestSkipped('Needs sunrice/commerce with admin order scopes (Commerce::scopeAdminOrders()).');

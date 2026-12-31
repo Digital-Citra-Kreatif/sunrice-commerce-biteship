@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The store's A6 shipping label now says "Order number" in English and "Nomor pesanan" in Indonesian.
+
 ## 0.4.5 (2026-12-31)
 
 - Commerce now omits the Biteship panel when the feature is off or the order uses another shipping

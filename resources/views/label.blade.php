@@ -55,7 +55,7 @@
             </td>
         </tr>
         <tr>
-            <td><div class="label">{{ __('Order') }}</div><strong>{{ $order->number }}</strong></td>
+            <td><div class="label">{{ __('Order number') }}</div><strong>{{ $order->number }}</strong></td>
             <td><div class="label">{{ __('Weight') }}</div><strong>{{ number_format($weight / 1000, 2, ',', '.') }} kg</strong></td>
         </tr>
         <tr>
