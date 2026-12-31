@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.4 (2026-12-31)
 
 - The Biteship line in Features reads in Indonesian for staff on the Indonesian panel.
 
