@@ -5,6 +5,8 @@ setting; this page is what to do, in order.
 
 ## 1. Install (the developer)
 
+Use Commerce 0.6.157 or later in the 0.6 series so the order page can skip empty panels.
+
 ```bash
 composer require sunrice/commerce-biteship:^0.4
 php artisan sunrice:assets && php artisan config:cache

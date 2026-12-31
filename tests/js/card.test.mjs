@@ -37,7 +37,7 @@ await import('../../resources/dist/admin.js');
 
 const booking = { order_id: 'bs_1', status_label: 'Booked', status_tone: 'secondary', courier: 'JNE REG', waybill: null, link: 'https://track.example/1', driver: null, price: 'Rp18.000' };
 const data = { service: 'JNE Reguler', testing: true, problem: null, booking, can_book: false, can_cancel: true, urls: { book: '/book', cancel: '/cancel', refresh: '/refresh', label: '/label' } };
-const render = (props) => renderToStaticMarkup(React.createElement(Card, { order: { number: 'ORD-1' }, data: Array.isArray(props) ? props : { ...data, ...props } }));
+const render = (props) => renderToStaticMarkup(React.createElement(Card, { order: { number: 'ORD-1' }, data: { ...data, ...props } }));
 
 test('a refusal is announced, with the reason', () => {
     const html = render({ problem: { message: 'What to do now.', reason: 'Courier is not available for this route.' } });
@@ -64,8 +64,4 @@ test('it speaks the panel\'s language', () => {
     const html = render({}) + render({ booking: null, can_book: true });
     indonesian = false;
     for (const english of ['Testing mode', 'Not issued yet', 'Booking ID', 'Live tracking', 'Print label', 'Refresh', 'Cancel booking', 'Not booked yet', 'Book pickup']) assert.doesNotMatch(html, new RegExp(english));
-});
-
-test('an order that isn\'t shipped with Biteship says nothing', () => {
-    assert.equal(render([]), '<span></span>');
 });

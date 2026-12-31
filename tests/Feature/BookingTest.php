@@ -10,6 +10,7 @@ use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Orders\Models\Shipment;
 use Sunrice\Commerce\Shipping\Models\ShippingMethod;
 use Sunrice\Commerce\Shipping\ShipmentTracker;
+use Sunrice\Commerce\Support\MoneyFormatter;
 
 beforeEach(function () {
     $this->method = biteshipStore();
@@ -238,8 +239,10 @@ it('cancels only until pickup, and notes a price change at pickup', function () 
     $this->post("/admin/commerce/orders/{$order->id}/biteship/{$shipment->id}/cancel")->assertSessionHasNoErrors();
     expect(biteshipCard($order)['problem']['message'])->toStartWith('Pemesanan ini tidak bisa dibatalkan lagi');
 
+    $money = app(MoneyFormatter::class);
     expect($shipment->fresh()->cost)->toBe(15000)
-        ->and($order->events()->pluck('message')->implode("\n"))->toContain('Rp12.500')->toContain('Rp15.000');
+        ->and($order->events()->pluck('message')->implode("\n"))
+        ->toContain($money->format(12500), $money->format(15000));
 });
 
 it('asks for the webhook token when one is set', function () {

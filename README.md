@@ -77,8 +77,8 @@ rates, areas and tracking are real data that Biteship counts as paid usage.
 composer require sunrice/commerce-biteship
 ```
 
-Requirements: PHP 8.4+, Laravel 13, Sunrice 0.8.31 and Sunrice Commerce 0.6 (`sunrice/admin` `^0.8.31`,
-`sunrice/commerce` `^0.6`).
+Requirements: PHP 8.4+, Laravel 13, Sunrice 0.8.31 and Sunrice Commerce 0.6.157 (`sunrice/admin` `^0.8.31`,
+`sunrice/commerce` `^0.6.157`).
 
 The package adds its admin plugin (`BiteshipPlugin`: the order page's booking routes and Biteship
 panel) to the panel by itself, after commerce's. A panel provider that adds it itself keeps working;
@@ -153,8 +153,9 @@ link and the price you pay; the order is marked shipped and the customer gets co
 The **Biteship** panel on the order page (permission `commerce.shipments.manage`; with commerce's
 order scopes, `Commerce::scopeAdminOrders()`, only for orders the staff member may see) shows the
 booking (status, courier, tracking number, driver, shipping cost, live tracking) in the panel's
-language, and has the buttons below. Orders that aren't shipped with Biteship don't show it. What
-Biteship refuses is said in the panel, with what to do next and Biteship's own reason.
+language, and has the buttons below. Commerce omits the panel when Biteship is off or the order
+uses another shipping method. If Biteship refuses a request, the panel shows what to do next
+and gives Biteship's own reason.
 
 - **Book pickup**: for orders whose method books from the order page, or when an automatic booking
   failed. Failures (no balance, an address Biteship can't find) are on the order's timeline too.

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Commerce now omits the Biteship panel when the feature is off or the order uses another shipping
+  method. Requires `sunrice/commerce` `^0.6.157`.
+
 ## 0.4.4 (2026-12-31)
 
 - The Biteship line in Features reads in Indonesian for staff on the Indonesian panel.
